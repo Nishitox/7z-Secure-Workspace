@@ -2,171 +2,95 @@
 
 [English](README.md) | 日本語
 
-暗号化された `.7z` アーカイブを、用途に応じてセキュリティと互換性のトレードオフを明示的に選びながら、VS Code上でワークスペースとして開き、編集するためのWindows向けVS Code拡張機能です。
+パスワード付きの `.7z` アーカイブを、VS Code のワークスペースとして開ける拡張機能です。エクスプローラーで中身を確認し、メモやプロジェクトのファイルを編集して、元のアーカイブに保存できます。
 
-> **開発:** Nishitoxが、OpenAI GPT-5.6 Solの開発支援を受けて開発しました。
+**動作環境** · Windows x64 · VS Code 1.136.1 以降
 
-> **ドキュメントについて:** この日本語READMEは利用者向けの便宜的な翻訳です。詳細なセキュリティ、アーキテクチャ、開発仕様については、英語版READMEおよび `docs/` 配下の英語ドキュメントを正本とします。
+[VS Code Marketplace からインストール](https://marketplace.visualstudio.com/items?itemName=Nishitox.7z-secure-workspace) · [VSIX をダウンロード](https://github.com/Nishitox/7z-Secure-Workspace/releases)
 
-**Version 1.0.2 は Windows x64 および VS Code 1.136.1 以降を対象としています。** stable 1.0 の基準regression testはVS Code 1.136.1で実施しました。
+![VS Code でサンプルアーカイブを開いた画面。左のエクスプローラーにファイル一覧、右の専用エディターに notes.md が表示されている](media/readme/secure-editor.png)
 
-## 現在の機能
+## はじめて使うとき
 
-- VS Codeからローカルの `.7z` を直接開けます。
-- Secure Virtual / Standard Virtualでは、アーカイブを専用の仮想ワークスペースとしてマウントします。
-- native `7z.dll` bridgeを通してアーカイブ内のmemberを読み書きします。
-- Virtual modeでの通常保存時、既存ファイルごとのData Encryption状態を維持します。
-- 新しく作成されたnon-empty file dataはデフォルトで暗号化されます。
-- 1つのアーカイブ内で暗号化済み・非暗号化のfile dataを混在できます。
-- ファイル単位のData Encryptionと、アーカイブ全体のHeader Encryptionを独立して切り替えられます。
-- **データ**が非暗号化のファイルにはExplorer上で `🔓` を表示します。
-- readおよびcommitの前に外部からのアーカイブ変更を検出します。
-- mutationは暗号化candidate archiveを介してtransactionalにcommitします。
-- private `CustomDocument` を使うSecure Text Editor経路と、暗号化されたVS Code backup dataを使用します。
-- Standard Virtualでは通常のVS Code text editorも利用できます。
-- 通常のfilesystem、Git、外部ツールを使うための明示的なMaterialized modeを提供します。
-- solid archive、zero-byte file、directory-only archive、および `.7z` の直接Custom Editor openに対応します。
+1. **拡張機能をインストールする。** `Ctrl+Shift+X` で拡張機能ビューを開き、**7z Secure Workspace** を検索して **インストール** を選びます。ダウンロードした VSIX を使う場合は、拡張機能ビューの **… → VSIX からのインストール…** を選びます。
+2. **アーカイブを開く。** アクティビティバーの **7z Secure** から **Open Encrypted Archive** を選びます。PC 上の `.7z` ファイルを選びます。コマンドパレット（`Ctrl+Shift+P`）の `7z Secure: Open Encrypted Archive` でも開けます。VS Code で `.7z` を直接開く方法もあります。[`.7z` を直接開く](#7z-を直接開く)
 
-## アーカイブを開く
+   ![アクティビティバーの 7z Secure アイコンと、Archive ビューの Open Encrypted Archive ボタン](media/readme/open-archive.png)
 
-VS Code Explorerでのダブルクリックや `Ctrl+O` など、通常のVS Codeのファイルオープン操作からローカル `.7z` を開けます。
+3. **モードを選ぶ。** メモなどのテキストを編集するなら **Secure Virtual**、普段の VS Code エディターを使うなら **Standard Virtual**、Git や外部ツールを使うなら **Materialized** を選びます。その後、アーカイブのパスワードを入力します。
+4. **編集して保存する。** エクスプローラーからファイルを開き、編集したら `Ctrl+S` で保存します。Virtual の2モードではアーカイブに保存されます。Materialized では一時作業フォルダーに保存され、その変更がアーカイブへ自動で同期されます。すぐに同期したい場合は **7z Secure** ビューの **Sync Materialized Now** を選びます。
+5. **アーカイブを閉じる。** **7z Secure** ビューの **Close Encrypted Archive** を選びます。Materialized では、**VS Code の × を押す前に Sync and Close まで実行します**。
 
-拡張機能はアーカイブのpassword入力を求め、その後どのsession modeを使用するかを確認します。Command Paletteの `7z Secure: Open Encrypted Archive` も同じmount経路を使用します。
+配布パッケージにはネイティブブリッジと `7z.dll` が同梱されているため、インストール後すぐに使えます。ターミナルからインストールする場合は `code --install-extension Nishitox.7z-secure-workspace` を実行します。
 
-## Session mode
+## .7z を直接開く
 
-選択したmodeは、そのarchive session中は固定です。modeを変更するには、いったんアーカイブを閉じてから開き直す必要があります。
+VS Code で `Ctrl+O` を押してローカルの `.7z` を選ぶか、VS Code のエクスプローラーで `.7z` をダブルクリックします。**7z Secure Workspace** が開いたら、モードを選び、アーカイブのパスワードを入力します。
 
-### Secure Virtual
+![VS Code のエクスプローラーで report-project.7z を開き、7z Secure Workspace のモード選択画面が表示されている](media/readme/direct-open.png)
 
-仮想archive filesystemと、private `CustomDocument` Secure Text Editorを使用します。通常動作ではアーカイブ内のファイル内容を意図的にplaintext fileとしてmaterializeせず、Secure Editorのbackup dataも暗号化されます。
+別のエディターが開いた場合は、コマンドパレット（`Ctrl+Shift+P`）で **View: Reopen Editor With…** を実行し、**7z Secure Workspace** を選びます。
 
-VS Code上のworking-copy exposureを最小化しますが、**完全なsandboxではありません**。使用中のplaintextはprocess memory上に存在し、page file、process dump、clipboard、malware、または他のVS Code extensionから利用可能なあらゆる観測経路に対する保護は保証範囲外です。
+## モードを選ぶ
 
-### Standard Virtual
+![アーカイブを開くときのモード選択画面。Secure Virtual、Standard Virtual、Materialized の3項目が並んでいる](media/readme/session-modes.png)
 
-仮想archive filesystemと、通常のVS Code `TextDocument` editingを使用します。こちらもアーカイブ内容を意図的にplaintext fileとしてmaterializeしませんが、Secure Virtualより広いVS Code extension / editor surfaceへplaintextが露出します。
+| モード | 向いている操作 | 編集時のファイルの扱い |
+| --- | --- | --- |
+| **Secure Virtual** | テキストを読み書きし、他の VS Code 拡張機能から復号した内容にアクセスされる機会を抑える | 専用の Secure Text Editor を使い、エディターのバックアップも暗号化します |
+| **Standard Virtual** | 通常の VS Code テキストエディターや、仮想ワークスペースに対応した拡張機能を使う | 仮想ワークスペースで編集します。復号したテキストにアクセスできる VS Code の機能や拡張機能の範囲が広がります |
+| **Materialized** | 実ファイルが必要な Git、ターミナルのコマンド、外部ツールを使う | `%TEMP%` 配下の一時フォルダーに復号したファイルを書き出し、変更を元のアーカイブに自動または手動で同期します |
 
-### Materialized
+Virtual の2モードは、通常の操作では復号したアーカイブの内容を意図的にディスクへ書き出しません。操作中はメモリに復号された内容が存在します。クリップボード、ページファイル、プロセスダンプなどに関する保護の範囲は、[セキュリティモデル](docs/SECURITY.md)を参照してください。
 
-通常のfilesystem、Git、外部ツールとの互換性を得るため、extension-ownedのrandomなsystem TEMP working directoryへplaintextを明示的に書き出します。filesystem上の変更は暗号化アーカイブへautosyncされ、manual Syncも明示的なcheckpointとして利用できます。
+### Standard Virtual でコードを編集する
 
-新しいsessionでは、次の形式のdirectoryを使用します。
+通常の VS Code エディターで、言語に応じたシンタックスハイライトやファイル内検索（`Ctrl+F`）を使えます。
 
-```text
-%TEMP%\7z-secure-workspace-<random>\
-```
+![Standard Virtual で app.js を開いた通常の VS Code エディター。JavaScript の構文が色分けされ、records の検索結果が4件表示されている](media/readme/standard-virtual.png)
 
-TEMP directory名には、意図的にarchive filenameを含めません。`.git` は通常のproject contentとしてworking treeの他の内容とともに同期され、Gitの一時的なlock fileが存在する間はGit metadata更新が終わるまでautosyncを延期します。
+### Materialized で Git と実ファイルを使う
 
-Materializedの変更検出では、毎回すべてのarchive memberを読み直すのではなく、sessionごとのkeyed content baselineを使用します。archiveへのcommit成功後、そのsyncで実際に書き込んだfileはすべてcommitted archiveからread-backして検証し、検証済みの内容だけを次のbaselineとして採用します。そのため検証コストはarchive全体のfile数ではなく、そのsyncで実際に書き込んだfile数・データ量に応じて増加します。
+アーカイブに `.git` が含まれていれば、VS Code の **ソース管理** で変更や差分を確認できます。`.git` も作業ツリーと一緒に同期されます。
 
-Materialized modeでは、実際のworking directoryをsource of truthとして扱います。renameなどの操作はarchive側では `delete + add` として表現される場合があるため、archive itemの完全なidentity保持は保証されません。
+![Materialized の VS Code ソース管理に README.md の変更が表示され、差分エディターに追加行と main ブランチが見えている](media/readme/materialized-git.png)
 
-- file contentとpathは同期されます
-- 同一pathにある既存non-empty itemを編集した場合、現在のData Encryption状態を維持します
-- new / recreated / new-path のnon-empty itemにはnew-data defaultが適用され、暗号化されます
-- itemが再構築される場合、元のmodified time、Windows attributes、その他のarchive-item metadataの保持はbest-effortです
+Windows のエクスプローラーでも、`%TEMP%\7z-secure-workspace-<ランダムな文字列>\` に復号された実ファイルを確認できます。作業中、このフォルダー内のファイルは平文です。
 
-正常closeでは、plaintextを削除する前にfinal syncを行います。final syncに失敗した場合は、data lossを避けるためworking directoryを削除せずRecovery用に保持します。crash / force kill時のcleanupは保証されず、削除もsecure eraseではありません。
+![Windows エクスプローラーの Temp 配下にある作業フォルダー。サンプルの .git、app.js、README.md、report.json が表示されている](media/readme/materialized-explorer.png)
 
-通常のfilesystem / tooling互換性より、archive-nativeなitem identityやmetadata fidelityを重視する場合はSecure VirtualまたはStandard Virtualを使用してください。
+ファイル名を変更すると、アーカイブでは削除と新規追加として同期される場合があります。その際、元の更新日時や Windows 属性が変わることがあります。元の属性を重視する場合は Secure Virtual または Standard Virtual を選んでください。[Materialized の同期と属性の扱い](docs/ARCHITECTURE.md#materialized-content-baseline-and-write-verification)
 
-## Zero-byte fileとData Encryption
+## アーカイブを閉じる
 
-zero-byteの7z memberにはfile-data streamが存在しないため、空の間はファイル単位の**Data Encryption**は適用対象外です。
+> [!WARNING]
+> **Materialized でウィンドウ右上の × を押すと、平文ファイルが `%TEMP%` に残る場合があります。**
+>
+> VS Code を終了する前に、**7z Secure → Close Encrypted Archive → Sync and Close** を実行してください。
 
-- empty fileにはData Encryptionの `🔓` badgeを表示しません
-- empty fileに対するToggle Data Encryptionはinformation-onlyのno-opです
-- 初めて内容を追加した場合、その新しいdataはデフォルトで暗号化されます
-- Header Encryptionは独立しており、filenameは引き続き保護できます
+Materialized では、最終同期に成功すると作業フォルダーを通常のファイル削除で片付けます。同期に失敗したときは、復旧のためフォルダーが残ります。すでに **×** で閉じてフォルダーが残っている場合は、そのフォルダーを VS Code で開き直し、**Sync and Close** まで実行してください。求められたらアーカイブのパスワードを入力します。[終了時の同期と削除の詳細](docs/SECURITY.md#materialized-autosync-and-deletion)
 
-## Header Encryptionのedge case
+**Secure Virtual / Standard Virtual** は、編集内容を保存した後、**7z Secure → Close Encrypted Archive** または VS Code ウィンドウ右上の **×** で閉じられます。
 
-Header Encryptionはdirectory名を含むarchive member nameを保護します。directory-only archiveにも対応します。完全にemptyなarchiveには保護対象となるmember nameがないため、意味のないOFF状態を表示するのではなく、Header Encryptionを **N/A** として扱います。
+モードを切り替えるには、アーカイブを閉じてから開き直します。
 
-directory-only実装の詳細およびtransactional temporary-anchor ruleは `docs/ARCHITECTURE.md` と `docs/SECURITY.md` に記載しています。
+## Virtual モードで暗号化を切り替える
 
-## VS Code lifecycle
+| 保護したいもの | 操作する場所 |
+| --- | --- |
+| **個別ファイルの内容** | エクスプローラーでファイルを右クリックし、**7z Secure: Toggle Data Encryption** を選びます。**🔓** は、そのファイルの内容が暗号化されていないことを示します。 |
+| アーカイブ内の**ファイル名とフォルダー名** | アクティビティバーの **7z Secure** を開き、**Toggle Header Encryption** を選びます。設定はアーカイブ全体に適用されます。 |
 
-`7z Secure: Close Encrypted Archive` が明示的なclose経路ですが、VS Code標準のclose / reload behaviorにも対応しています。
+![7z Secure の Archive ビューに表示されている Toggle Header Encryption ボタン](media/readme/header-encryption.png)
 
-- Virtual sessionはVS Code restart後にfail closedし、passwordなしの復号済みsessionを暗黙にrestoreしません。
-- Materializedのexternal exitではfinal syncとcleanupを試み、final syncに失敗した場合はplaintextとrecovery metadataを保持します。
+Header Encryption をオフにすると、パスワードなしでアーカイブ内の名前を確認できます。現在の状態は VS Code のステータスバーにある **7z Header** に表示されます。
 
-Extension Development Hostにはdebugger固有のworkspace reload lifecycleがあるため、最終lifecycle regressionはinstalled VSIXで行うことを推奨します。
+同じアーカイブに、内容を暗号化したファイルと暗号化していないファイルを混在させられます。Virtual モードで既存の空でないファイルを保存すると、そのファイルの暗号化設定を維持します。新しいファイルの内容は既定で暗号化されます。空のファイルには暗号化するデータがありませんが、Header Encryption でファイル名を保護できます。
 
-## Activity Bar UI
+## ドキュメントとサポート
 
-拡張機能は **7z Secure** Activity Bar itemを追加します。sessionに応じて利用可能な操作を表示します。
+- [セキュリティモデル](docs/SECURITY.md)と[アーキテクチャ](docs/ARCHITECTURE.md)
+- [開発・ビルドガイド](docs/DEVELOPMENT.md)、[回帰テスト](docs/TESTING.md)、[ネイティブブリッジのプロトコル](docs/NATIVE_PROTOCOL.md)、[リリースのパッケージ化](docs/RELEASE.md)
+- 再現できる不具合は [GitHub Issues](https://github.com/Nishitox/7z-Secure-Workspace/issues) から報告できます。セキュリティ上の問題は、利用可能であれば GitHub の非公開の脆弱性報告機能を使ってください。報告には実際のパスワード、非公開アーカイブ、機密の平文を添付しないでください。サポートはベストエフォートです。
 
-- Open Encrypted Archive
-- Close Encrypted Archive
-- Virtual sessionでのToggle Header Encryption
-- Secure Virtual sessionでのSecure Editor Security Status
-- Materialized sessionでのSync Materialized Working Directory
-
-ファイル単位の **Toggle Data Encryption** は選択中のarchive memberを必要とするため、Explorerのfile context menuに残しています。
-
-## インストール
-
-### VS Code Marketplace
-
-VS Codeで **Extensions** (`Ctrl+Shift+X`) を開き、**7z Secure Workspace** を検索して **Install** を選択します。command lineからは次でもインストールできます。
-
-```powershell
-code --install-extension Nishitox.7z-secure-workspace
-```
-
-### VSIXから手動インストール
-
-GitHub Releasesでもrelease VSIXを配布しています。VS Codeで次の操作を行います。
-
-**Extensions → `...` → Install from VSIX...**
-
-Marketplace/VSIX packageにはnative bridgeと `7z.dll` が同梱されているため、end user側で別途native buildやNode.jsを用意する必要はありません。配布packageはWindows x64をtargetとします。
-
-Repository: https://github.com/Nishitox/7z-Secure-Workspace
-
-## Sourceからbuildする
-
-native bridgeを変更する場合は、Windows x64、CMake、Visual Studio C++ Build Tools、Git、7-Zip 26.03 x64が必要です。
-
-```powershell
-cd .\native
-.\build-native.ps1
-```
-
-JavaScriptのみの変更では、同梱のVS Code Extension Development Host configurationを使用できます。release packagingは次のscriptで行います。
-
-```powershell
-.\package-vsix.ps1
-```
-
-native release buildではbit7z 4.1.0をpinし、7-Zip 26.03をtargetとしています。native binary hashは生成されたruntime manifestへ記録され、packaging時に再度検証されます。source layout、packaging prerequisite、release provenanceの詳細は `docs/DEVELOPMENT.md` と `docs/RELEASE.md` に記載しています。
-
-## Securityとsupport
-
-canonicalなsecurity intentは [`docs/SECURITY.md`](docs/SECURITY.md) に記載しています。security-sensitiveな問題は、このrepositoryでGitHub **Private vulnerability reporting**が有効な場合、公開Issueではなくそちらから報告してください。実際のpassword、private archive、sensitive plaintextをreportへ添付しないでください。
-
-このprojectは**best-effort**でmaintainされています。response-timeまたはsupport SLAは保証していません。通常の再現可能なbugはGitHub Issuesから報告できます。
-
-## Documentation
-
-詳細な技術・セキュリティ仕様は英語ドキュメントを正本とします。
-
-- [Architecture and mode model](docs/ARCHITECTURE.md)
-- [Security model and invariants](docs/SECURITY.md)
-- [Regression testing](docs/TESTING.md)
-- [Development / contributor guidance](docs/DEVELOPMENT.md)
-- [Native bridge protocol](docs/NATIVE_PROTOCOL.md)
-- [Release provenance and packaging](docs/RELEASE.md)
-
-Third-party noticesは [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) にあります。
-
-## Projectとlicense
-
-- Publisher: `Nishitox`
-- Repository: https://github.com/Nishitox/7z-Secure-Workspace
-- Extension source: MIT License, `Copyright (c) 2026 Nishitox`
-- Third-party componentsにはそれぞれのupstream licenseが適用されます。詳細は [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) およびrelease artifactに同梱されたlicense fileを参照してください。
+技術仕様とセキュリティ仕様の正本は英語ドキュメントです。Nishitox が OpenAI GPT-5.6 Sol の開発支援を受けて開発しました。拡張機能のソースは [MIT ライセンス](LICENSE)で提供し、同梱のコンポーネントには[各コンポーネントのライセンス](THIRD_PARTY_NOTICES.md)が適用されます。

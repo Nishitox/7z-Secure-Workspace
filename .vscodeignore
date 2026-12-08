@@ -10,3 +10,4 @@ package-vsix.ps1
 .gitignore
 native/build/**
 native/bin/win32-x64/BUILD_REQUIRED.txt
+**/*.log

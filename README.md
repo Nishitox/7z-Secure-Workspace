@@ -1,238 +1,96 @@
 # 7z Secure Workspace
 
-[English](README.md) | [日本語](README.ja.md)
+English | [日本語](README.ja.md)
 
-A Windows VS Code extension for opening and editing encrypted `.7z` archives as
-workspaces, with explicit security and compatibility tradeoffs for different
-editing modes.
+Open a password-protected `.7z` archive as a VS Code workspace. Browse its files in Explorer, edit a note or a project file, and save your changes back to the same archive.
 
-> **Development:** Developed by Nishitox with development assistance from OpenAI GPT-5.6 Sol.
+**Requirements** · Windows x64 · VS Code 1.136.1 or later
 
-**Version 1.0.2 targets Windows x64 and VS Code 1.136.1 or later.** The stable
-1.0 baseline was regression-tested on VS Code 1.136.1.
+[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=Nishitox.7z-secure-workspace) · [Download a VSIX](https://github.com/Nishitox/7z-Secure-Workspace/releases)
 
-## Current capabilities
+![Sample archive open in VS Code. Explorer lists the files, and the Secure Text Editor shows notes.md.](media/readme/secure-editor.png)
 
-- Open a local `.7z` directly from VS Code.
-- Mount the archive as a dedicated virtual workspace in Secure Virtual or
-  Standard Virtual mode.
-- Read and write archive members through a native `7z.dll` bridge.
-- Preserve existing per-file Data Encryption on normal virtual saves.
-- Create new non-empty file data encrypted by default.
-- Mix encrypted and unencrypted file data in one archive.
-- Toggle per-file Data Encryption and archive Header Encryption independently.
-- Mark files whose **data** is unencrypted with `🔓` in Explorer.
-- Detect external archive modification before reads and commits.
-- Commit mutations transactionally through an encrypted candidate archive.
-- Use a private `CustomDocument` Secure Text Editor path with encrypted VS Code
-  backup data.
-- Keep the normal VS Code text editor available through Standard Virtual mode.
-- Provide an explicit Materialized mode for normal filesystem, Git, and
-  external-tool workflows.
-- Support solid archives, zero-byte files, directory-only archives, and direct
-  `.7z` Custom Editor opening.
+## Get started
 
-## Opening an archive
+1. **Install the extension.** Open Extensions with `Ctrl+Shift+X`, search for **7z Secure Workspace**, and select **Install**. For a downloaded VSIX, choose **Extensions → … → Install from VSIX…**.
+2. **Open your archive.** In the Activity Bar, select **7z Secure**, then **Open Encrypted Archive**. Pick a local `.7z` file. You can also run `7z Secure: Open Encrypted Archive` from the Command Palette (`Ctrl+Shift+P`) or [open a .7z file directly in VS Code](#open-a-7z-file-directly).
 
-Open a local `.7z` using normal VS Code file-open paths, including
-double-clicking the file in the VS Code Explorer or using `Ctrl+O`.
+   ![The 7z Secure icon in the Activity Bar and the Open Encrypted Archive button in the Archive view](media/readme/open-archive.png)
 
-The extension prompts for the archive password and then asks which session mode
-to use. The Command Palette entry `7z Secure: Open Encrypted Archive` uses the
-same mount path.
+3. **Choose a mode.** Pick **Secure Virtual** for a quick text edit, **Standard Virtual** for the regular VS Code editor, or **Materialized** if you need Git or external tools. Then enter the archive password.
+4. **Edit and save.** Open a file from Explorer, make your changes, and press `Ctrl+S`. In either Virtual mode, this saves back to the archive. In Materialized mode, it saves to the temporary working folder, and the extension syncs the changes back to the archive. Select **Sync Materialized Now** in the **7z Secure** view to sync immediately.
+5. **Close the archive.** In the **7z Secure** view, select **Close Encrypted Archive**. In Materialized mode, **complete Sync and Close before using the VS Code × button**.
 
-## Session modes
+The Marketplace and VSIX packages include the native bridge and `7z.dll`, so you can start using the extension right after installation. To install from a terminal, run `code --install-extension Nishitox.7z-secure-workspace`.
 
-The selected mode is immutable for the archive session. Changing mode requires
-closing and reopening the archive.
+## Open a .7z file directly
 
-### Secure Virtual
+Press `Ctrl+O` in VS Code and select a local `.7z` file, or double-click the file in the VS Code Explorer. When **7z Secure Workspace** opens, select a mode and enter the archive password.
 
-Uses a virtual archive filesystem and a private `CustomDocument` Secure Text
-Editor. Archive file contents are not intentionally materialized as plaintext
-files during normal operation, and Secure Editor backup data is encrypted.
+![report-project.7z selected in the VS Code Explorer with the 7z Secure Workspace mode picker open](media/readme/direct-open.png)
 
-This minimizes VS Code working-copy exposure, but it is **not** a complete
-sandbox. Plaintext exists in process memory while being used, and protection
-against page files, process dumps, clipboard use, malicious software, or every
-possible observation path available to another VS Code extension is outside the
-guarantee.
+If a different editor opens the file, run **View: Reopen Editor With…** from the Command Palette (`Ctrl+Shift+P`) and select **7z Secure Workspace**.
 
-### Standard Virtual
+## Choose a mode
 
-Uses the virtual archive filesystem with normal VS Code `TextDocument` editing.
-It also avoids intentionally materializing archive contents as plaintext files,
-but exposes plaintext to a broader VS Code extension/editor surface than Secure
-Virtual.
+![VS Code mode picker showing Secure Virtual, Standard Virtual, and Materialized](media/readme/session-modes.png)
 
-### Materialized
+| Mode | Choose it when you want to… | Where your files are edited |
+| --- | --- | --- |
+| **Secure Virtual** | Read or edit text with the least exposure to other VS Code extensions | In the dedicated Secure Text Editor, with encrypted editor backups |
+| **Standard Virtual** | Use the regular VS Code text editor and compatible extensions | In a virtual workspace, with decrypted text available to more VS Code features and extensions |
+| **Materialized** | Run Git, shell commands, or external tools that need real files | In a plaintext folder under `%TEMP%`, with automatic and manual sync back to the archive |
 
-Explicitly writes plaintext into a random extension-owned system-TEMP working
-directory for normal filesystem, Git, and external-tool workflows. Filesystem
-changes are autosynced back to the encrypted archive, and manual Sync remains
-available as an explicit checkpoint.
+Both Virtual modes avoid intentionally writing decrypted archive contents to disk during normal operation. Decrypted text still exists in process memory while you work. The [security model](docs/SECURITY.md) covers limits such as the clipboard, page files, and process dumps.
 
-New sessions use a directory of the form:
+### Edit code in Standard Virtual
 
-```text
-%TEMP%\7z-secure-workspace-<random>\
-```
+The regular VS Code editor provides syntax highlighting and find within a file (`Ctrl+F`).
 
-The archive filename is intentionally not included in the TEMP directory name.
-`.git` is ordinary project content and is synchronized with the rest of the
-working tree; transient Git lock files defer autosync until Git metadata updates
-finish.
+![The regular VS Code editor in Standard Virtual mode showing JavaScript syntax highlighting and four search matches for records in app.js](media/readme/standard-virtual.png)
 
-Materialized change detection uses a per-session keyed content baseline instead
-of re-reading every archive member on every sync. After a successful archive
-commit, every file written by that sync is read back from the committed archive
-and verified before its new baseline is accepted. Verification cost therefore
-scales with the current write set rather than with unrelated files already in
-the archive.
+### Use Git and local files in Materialized
 
-Materialized mode treats the real working directory as the source of truth. An
-operation such as rename may be represented as archive `delete + add`, so exact
-archive-item identity is not guaranteed:
+If your archive includes `.git`, use VS Code **Source Control** to view changes and diffs. The extension syncs `.git` with the rest of the working tree.
 
-- contents and paths are synchronized
-- same-path edits to existing non-empty items preserve their current Data
-  Encryption state
-- new, recreated, or new-path non-empty items follow the new-data default and
-  are encrypted
-- original modified time, Windows attributes, and similar archive-item metadata
-  are best-effort when an item is reconstructed
+![VS Code Source Control in Materialized mode showing a modified README.md, its Git diff, and the main branch](media/readme/materialized-git.png)
 
-Successful normal close performs a final sync before deleting plaintext. If the
-final sync fails, the working directory is retained for recovery rather than
-risking data loss. Crash/force-kill cleanup cannot be guaranteed, and deletion
-is not secure erase.
+Windows File Explorer shows the decrypted files under `%TEMP%\7z-secure-workspace-<random>\`. The files in that working folder are plaintext while you work.
 
-Use Secure Virtual or Standard Virtual when archive-native item identity and
-metadata fidelity matter more than normal filesystem/tooling compatibility.
+![Windows File Explorer showing .git, app.js, README.md, and report.json in the Materialized working folder under Temp](media/readme/materialized-explorer.png)
 
-## Zero-byte files and Data Encryption
+Renaming a file can be treated as a deletion and an addition in the archive, which can change the original modified time or Windows attributes. If those attributes matter, choose Secure Virtual or Standard Virtual. [Materialized sync and metadata](docs/ARCHITECTURE.md#materialized-content-baseline-and-write-verification)
 
-A zero-byte 7z member has no file-data stream, so per-file **Data Encryption** is
-not applicable while it remains empty.
+## Close the archive
 
-- empty files do not show the `🔓` Data Encryption badge
-- Toggle Data Encryption on an empty file is an informational no-op
-- when content is first added, that new data is encrypted by default
-- Header Encryption remains independent and can still protect the filename
+> [!WARNING]
+> **In Materialized mode, closing the window with × can leave plaintext files in `%TEMP%`.**
+>
+> Before exiting VS Code, select **7z Secure → Close Encrypted Archive → Sync and Close**.
 
-## Header Encryption edge cases
+In Materialized mode, a successful final sync removes the working folder using ordinary filesystem deletion. If the sync fails, the extension keeps the folder for recovery. If you already closed with **×** and the folder is still there, reopen that folder in VS Code and complete **Sync and Close**. Enter the archive password if prompted. [Final sync and cleanup details](docs/SECURITY.md#materialized-autosync-and-deletion)
 
-Header Encryption protects archive member names, including directory names.
-Directory-only archives are supported. A truly empty archive has no member name
-to protect, so Header Encryption is reported as **N/A** instead of pretending
-that an OFF state is meaningful.
+For **Secure Virtual / Standard Virtual**, save your edits, then use **7z Secure → Close Encrypted Archive** or the **×** button in the top-right corner of the VS Code window.
 
-The directory-only implementation details and transactional temporary-anchor
-rule are documented in `docs/ARCHITECTURE.md` and `docs/SECURITY.md`.
+Close and reopen the archive to switch modes.
 
-## VS Code lifecycle
+## Manage encryption in Virtual modes
 
-`7z Secure: Close Encrypted Archive` is the explicit close path, but native VS
-Code close/reload behavior is also handled.
+| What you want to protect | Where to change it |
+| --- | --- |
+| The **contents of one file** | Right-click the file in Explorer and choose **7z Secure: Toggle Data Encryption**. The **🔓** badge means that file’s contents are unencrypted. |
+| **File and folder names** in the archive | Open **7z Secure** in the Activity Bar and select **Toggle Header Encryption**. This setting applies to the whole archive. |
 
-- Virtual sessions fail closed after VS Code restart instead of silently
-  restoring a passwordless decrypted session.
-- Materialized external exit attempts final sync and cleanup; unsuccessful final
-  sync preserves plaintext and recovery metadata.
+![Toggle Header Encryption button in the 7z Secure Archive view](media/readme/header-encryption.png)
 
-Final lifecycle regression should be performed with an installed VSIX because
-the Extension Development Host has a debugger-specific workspace-reload
-lifecycle.
+Turning Header Encryption off makes archive names visible without the password. Check **7z Header** in the VS Code status bar for the current setting.
 
-## Activity Bar UI
+You can mix encrypted and unencrypted file contents in the same archive. Saving an existing non-empty file in a Virtual mode keeps its data encryption setting. New non-empty file data is encrypted by default. Empty files have no data to encrypt, but Header Encryption can still protect their names.
 
-The extension contributes a **7z Secure** Activity Bar item. Its command surface
-exposes the session-appropriate operations, including:
+## Documentation and support
 
-- Open Encrypted Archive
-- Close Encrypted Archive
-- Toggle Header Encryption for Virtual sessions
-- Secure Editor Security Status for Secure Virtual sessions
-- Sync Materialized Working Directory for Materialized sessions
+- [Security model](docs/SECURITY.md) and [architecture](docs/ARCHITECTURE.md)
+- [Development and build guide](docs/DEVELOPMENT.md), [regression testing](docs/TESTING.md), [native bridge protocol](docs/NATIVE_PROTOCOL.md), and [release packaging](docs/RELEASE.md)
+- [Report a reproducible bug](https://github.com/Nishitox/7z-Secure-Workspace/issues). For security-sensitive findings, use GitHub Private vulnerability reporting when available. Keep real passwords, private archives, and sensitive plaintext out of reports. Support is best effort.
 
-Per-file **Toggle Data Encryption** remains in the Explorer file context menu
-because that operation requires a selected archive member.
-
-## Installation
-
-### VS Code Marketplace
-
-In VS Code, open **Extensions** (`Ctrl+Shift+X`), search for **7z Secure
-Workspace**, and choose **Install**. You can also install it from the command
-line:
-
-```powershell
-code --install-extension Nishitox.7z-secure-workspace
-```
-
-### Manual VSIX installation
-
-Release VSIX packages are also available from GitHub Releases. In VS Code use:
-
-**Extensions → `...` → Install from VSIX...**
-
-The Marketplace/VSIX package bundles the native bridge and `7z.dll`; end users
-do not need a separate native build or Node.js installation. The packaged
-extension targets Windows x64.
-
-Repository: https://github.com/Nishitox/7z-Secure-Workspace
-
-## Build from source
-
-Native bridge changes require Windows x64, CMake, Visual Studio C++ Build Tools,
-Git, and 7-Zip 26.03 x64:
-
-```powershell
-cd .\native
-.\build-native.ps1
-```
-
-For JavaScript-only changes, use the included VS Code Extension Development Host
-configuration. Release packaging is performed with:
-
-```powershell
-.\package-vsix.ps1
-```
-
-The native release build pins bit7z 4.1.0 and targets 7-Zip 26.03. Native binary
-hashes are recorded in the generated runtime manifest and verified again during
-packaging. Detailed source layout, packaging prerequisites, and release
-provenance are documented in `docs/DEVELOPMENT.md` and `docs/RELEASE.md`.
-
-## Security and support
-
-The canonical security intent is documented in
-[`docs/SECURITY.md`](docs/SECURITY.md). Security-sensitive findings should be
-reported through GitHub **Private vulnerability reporting** rather than a public
-Issue when that feature is enabled for this repository. Do not attach real
-passwords, private archives, or sensitive plaintext to reports.
-
-The project is maintained on a **best-effort basis**. No response-time or support
-SLA is promised. Ordinary reproducible bugs may be reported through GitHub
-Issues.
-
-## Documentation
-
-- [Architecture and mode model](docs/ARCHITECTURE.md)
-- [Security model and invariants](docs/SECURITY.md)
-- [Regression testing](docs/TESTING.md)
-- [Development / contributor guidance](docs/DEVELOPMENT.md)
-- [Native bridge protocol](docs/NATIVE_PROTOCOL.md)
-- [Release provenance and packaging](docs/RELEASE.md)
-
-Third-party notices remain in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-
-## Project and license
-
-- Publisher: `Nishitox`
-- Repository: https://github.com/Nishitox/7z-Secure-Workspace
-- Extension source: MIT License, `Copyright (c) 2026 Nishitox`
-- Third-party components retain their upstream licenses; see
-  [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and the license files
-  bundled with release artifacts.
+Developed by Nishitox with development assistance from OpenAI GPT-5.6 Sol. The extension source is under the [MIT License](LICENSE). Bundled components retain their [third-party licenses](THIRD_PARTY_NOTICES.md).
