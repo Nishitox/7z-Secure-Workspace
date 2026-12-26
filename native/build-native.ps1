@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Build = Join-Path $Root "build"
+$Build = Join-Path $Root "build\static-x64"
 $Out = Join-Path $Root "bin\win32-x64"
 $LicenseOut = Join-Path $Out "licenses"
 
@@ -102,18 +102,8 @@ Write-Host "Building native bridge..."
 cmake --build $Build --config Release --parallel
 Assert-LastExitCode "Native bridge build"
 
-$Bridge = Get-ChildItem -Path $Build -Recurse -Filter "e7z_bridge.exe" |
-    Where-Object { $_.FullName -match "\\Release\\e7z_bridge\.exe$" } |
-    Select-Object -First 1
-
-if (-not $Bridge) {
-    $Bridge = Get-ChildItem -Path $Build -Recurse -Filter "e7z_bridge.exe" |
-        Select-Object -First 1
-}
-
-if (-not $Bridge) {
-    throw "e7z_bridge.exe was not found after the build."
-}
+$Bridge = Get-Item -LiteralPath (Join-Path $Build "Release\e7z_bridge.exe")
+& "$Root\check-runtime.ps1" -Bridge $Bridge.FullName
 
 $BridgeOut = Join-Path $Out "e7z_bridge.exe"
 $SevenZipOut = Join-Path $Out "7z.dll"

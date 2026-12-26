@@ -4,6 +4,7 @@
 native/src/**
 native/CMakeLists.txt
 native/build-native.ps1
+native/check-runtime.ps1
 package-vsix.ps1
 **/*.zip
 **/*.vsix

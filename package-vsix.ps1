@@ -88,6 +88,8 @@ if ($ActualSevenZipSha256 -ne ([string]$Manifest.sevenZip.dllSha256).ToLowerInva
     throw "7z.dll changed after the runtime manifest was generated. Rebuild before packaging."
 }
 
+& "$PSScriptRoot\native\check-runtime.ps1" -Bridge $Bridge
+
 $NodeVersionText = (& node --version).Trim()
 if (-not $NodeVersionText) {
     throw "Node.js was not found. Node.js is required only to build/package the VSIX, not to use the installed extension."

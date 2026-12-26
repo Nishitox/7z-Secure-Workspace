@@ -6,6 +6,16 @@ producing a public VSIX. It is not a substitute for the security model in
 
 ## Native dependency baseline
 
+### MSVC runtime
+
+The bridge and bit7z use the static MSVC runtime (`/MT` for Release and
+`/MTd` for Debug). Build in `native/build/static-x64` via `native/build-native.ps1`.
+Both build and packaging scripts check the bridge for dynamic MSVC runtime
+DLL names. For release verification, run `dumpbin /dependents` on the bridge
+and test opening an archive on Windows without the VC++ redistributable.
+Rebuild and redistribute the bridge when applying MSVC runtime security fixes.
+The extension still ships and loads `7z.dll` separately.
+
 ### bit7z
 
 - version: 4.1.0
@@ -77,7 +87,7 @@ The public release identity is:
 - project source license: MIT (`Copyright (c) 2026 Nishitox`)
 - first public pre-release: `0.1.0`
 - first stable release: `1.0.0`
-- current maintenance release target: `1.0.3`
+- current maintenance release target: `1.0.4`
 - stable 1.x minimum VS Code: `^1.136.1`
 - stable 1.0 baseline tested VS Code: VS Code 1.136.1
 
@@ -103,6 +113,11 @@ how to close Materialized sessions and recover a remaining TEMP working folder.
 The README credits OpenAI GPT-5.6 Sol as development assistance while keeping
 Nishitox as the project developer/publisher. OpenAI/GPT branding is not used as
 part of the extension name or icon.
+
+The 1.0.4 maintenance update statically links the MSVC runtime into the
+Windows x64 bridge so users can open archives without installing the Visual
+C++ Redistributable. Build and packaging checks reject the previous bridge
+that depended on the redistributable.
 
 Code signing remains intentionally deferred for the 1.0.x GitHub releases.
 Native binary hashes remain recorded in the runtime manifest and are rechecked

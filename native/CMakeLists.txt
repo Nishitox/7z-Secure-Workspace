@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(e7z_bridge VERSION 1.0.3 LANGUAGES CXX)
+project(e7z_bridge VERSION 1.0.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,6 +11,12 @@ if(NOT WIN32)
 endif()
 
 include(FetchContent)
+
+# Set the runtime before FetchContent creates any MSVC targets (CMP0091).
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    set(BIT7Z_STATIC_RUNTIME ON CACHE BOOL "" FORCE)
+endif()
 
 # Keep bit7z narrowly configured for this 7z-only bridge.
 set(BIT7Z_BUILD_TESTS OFF CACHE BOOL "" FORCE)
